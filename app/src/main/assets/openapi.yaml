@@ -1,0 +1,314 @@
+openapi: 3.1.0
+
+info:
+  title: API Sistema Inventario
+  version: 1.0.0
+  description: >
+    API usada como fuente para generar tools de IA y mapear endpoints reales
+    del backend. Cada operationId representa una acción ejecutable.
+
+servers:
+  - url: https://serverlest-topicos-gateway-8zoia048.uc.gateway.dev
+    description: Servidor local
+
+tags:
+  - name: Usuario
+    description: Operaciones relacionadas con usuarios
+  - name: Producto
+    description: Operaciones relacionadas con inventario/productos
+  - name: Compra
+    description: Operaciones relacionadas con compras
+  - name: Venta
+    description: Operaciones relacionadas con ventas
+
+paths:
+  /usuario/crear:
+    post:
+      tags:
+        - Usuario
+      operationId: crear_usuario
+      summary: Crear usuario
+      description: Crea un nuevo usuario con nombre, email, contraseña y rol.
+      x-ai-module: usuario
+      x-ai-operation: crear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearUsuarioRequest"
+            examples:
+              ejemplo:
+                value:
+                  nombre: Juan Perez
+                  email: juan@gmail.com
+                  password: "123456"
+                  rol: admin
+      responses:
+        "201":
+          description: Usuario creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: Datos inválidos
+
+  /inventario/crear:
+    post:
+      tags:
+        - Producto
+      operationId: crear_producto
+      summary: Crear producto
+      description: Crea un nuevo producto dentro del inventario.
+      x-ai-module: producto
+      x-ai-operation: crear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearProductoRequest"
+            examples:
+              ejemplo:
+                value:
+                  stock_actual: 45
+                  nombre: pepel
+                  descripcion: muy bueno
+      responses:
+        "201":
+          description: Producto creado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: Datos inválidos
+
+  /compra/crear:
+    post:
+      tags:
+        - Compra
+      operationId: crear_compra
+      summary: Crear compra
+      description: Registra una compra con uno o varios productos.
+      x-ai-module: compra
+      x-ai-operation: crear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearCompraRequest"
+            examples:
+              ejemplo:
+                value:
+                  usuario_id: 5
+                  det_compra:
+                    - producto_id: 1
+                      precio_unitario: 10.5
+                      cantidad: 2
+                  estado: completado
+      responses:
+        "201":
+          description: Compra registrada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: Datos inválidos
+
+  /venta/crear:
+    post:
+      tags:
+        - Venta
+      operationId: crear_venta
+      summary: Crear venta
+      description: Registra una venta con uno o varios productos.
+      x-ai-module: venta
+      x-ai-operation: crear
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearVentaRequest"
+            examples:
+              ejemplo:
+                value:
+                  usuario_id: 5
+                  det_venta:
+                    - producto_id: 1
+                      precio_unitario: 15.5
+                      cantidad: 2
+                  estado: completado
+      responses:
+        "201":
+          description: Venta registrada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: Datos inválidos
+
+components:
+  schemas:
+    CrearUsuarioRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - nombre
+        - email
+        - password
+        - rol
+      properties:
+        nombre:
+          type: string
+          description: Nombre completo del usuario.
+          minLength: 1
+          examples:
+            - Juan Perez
+        email:
+          type: string
+          format: email
+          description: Correo electrónico del usuario.
+          examples:
+            - juan@gmail.com
+        password:
+          type: string
+          description: Contraseña del usuario.
+          minLength: 1
+          examples:
+            - "123456"
+        rol:
+          type: string
+          description: Rol asignado al usuario.
+          enum:
+            - admin
+            - usuario
+            - vendedor
+            - cliente
+          examples:
+            - admin
+
+    CrearProductoRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - stock_actual
+        - nombre
+        - descripcion
+      properties:
+        stock_actual:
+          type: integer
+          description: Cantidad actual del producto en inventario.
+          minimum: 0
+          examples:
+            - 45
+        nombre:
+          type: string
+          description: Nombre del producto.
+          minLength: 1
+          examples:
+            - pepel
+        descripcion:
+          type: string
+          description: Descripción del producto.
+          minLength: 1
+          examples:
+            - muy bueno
+
+    CrearCompraRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - usuario_id
+        - det_compra
+        - estado
+      properties:
+        usuario_id:
+          type: integer
+          description: ID del usuario que registra la compra.
+          minimum: 1
+          examples:
+            - 5
+        det_compra:
+          type: array
+          description: Lista de productos incluidos en la compra.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/DetalleProducto"
+        estado:
+          type: string
+          description: Estado de la compra.
+          enum:
+            - completado
+          examples:
+            - completado
+
+    CrearVentaRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - usuario_id
+        - det_venta
+        - estado
+      properties:
+        usuario_id:
+          type: integer
+          description: ID del usuario que registra la venta.
+          minimum: 1
+          examples:
+            - 5
+        det_venta:
+          type: array
+          description: Lista de productos incluidos en la venta.
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/DetalleProducto"
+        estado:
+          type: string
+          description: Estado de la venta.
+          enum:
+            - completado
+          examples:
+            - completado
+
+    DetalleProducto:
+      type: object
+      additionalProperties: false
+      required:
+        - producto_id
+        - precio_unitario
+        - cantidad
+      properties:
+        producto_id:
+          type: integer
+          description: ID del producto.
+          minimum: 1
+          examples:
+            - 1
+        precio_unitario:
+          type: number
+          description: Precio unitario del producto.
+          minimum: 0
+          examples:
+            - 10.5
+        cantidad:
+          type: integer
+          description: Cantidad comprada o vendida del producto.
+          minimum: 1
+          examples:
+            - 2
+
+    ApiResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          examples:
+            - Operación realizada correctamente
+        data:
+          type: object
